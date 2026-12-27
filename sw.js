@@ -1,10 +1,13 @@
-const CACHE_NAME = "ignitly-v8";
+const CACHE_NAME = "ignitly-v9";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon-192.png",
-  "./icon-512.png",
+  "./icon-512.png"
+];
+
+const MASCOT_ICONS = [
   "./fox.png",
   "./wolf.png",
   "./polar-bear.png",
@@ -14,7 +17,22 @@ const ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(ASSETS);
+      await Promise.all(
+        MASCOT_ICONS.map(async (url) => {
+          try {
+            const res = await fetch(url, { cache: "no-store" });
+            if (res.ok) {
+              const buf = await res.clone().arrayBuffer();
+              if (buf.byteLength > 100) {
+                await cache.put(url, res);
+              }
+            }
+          } catch (e) {}
+        })
+      );
+    })
   );
   self.skipWaiting();
 });
